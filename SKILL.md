@@ -62,7 +62,10 @@ Generate 2–4 second seamless clips on a solid `#00FF00` green background (came
 
 ## 5. AI Background Removal & Packaging CLI (`scripts/pack_wpet.py`)
 
-Uses open-source **[danielgatis/rembg](https://github.com/danielgatis/rembg)** (`u2net` / `isnet-general-use` / `birefnet-general`) so **any** pet photo or video background can be cleanly cut out (automatically falls back to basic green-screen chroma-key if `rembg` is unavailable).
+Uses open-source **[danielgatis/rembg](https://github.com/danielgatis/rembg)** with **`bria-rmbg` (1024×1024) + `ViTMatte` (`small-distinctions-646`) + `pymatting` foreground color decontamination + neutral green-bounce despill** (auto-falls back cleanly if an older `rembg` is installed or falls back to chroma-key if `rembg` is missing).
+
+- `--refine auto` (default): uses `ViTMatte` + decontamination on images/short clips (`≤ 12` frames) and fast `decontaminate` on longer video clips (`> 12` frames).
+- Green-screen backgrounds are detected automatically and neutralized with zero green and zero magenta cast on white fur.
 
 Install dependencies:
 ```bash
@@ -71,11 +74,13 @@ pip install -r requirements.txt
 
 ### Cut Out Any Pet Photo or Video Clip to Anti-Ghosting Transparent PNG / WebP
 ```bash
-# Single photo (any background) -> centered transparent PNG
+# Single photo (any background) -> centered transparent PNG (bria-rmbg + ViTMatte)
 python scripts/pack_wpet.py key-clip --input my_cat.jpg --output my_cat.png --size 480
 
 # Video or frame folder -> anti-ghosting transparent animated WebP
-python scripts/pack_wpet.py key-clip --input raw_idle.mp4 --output idle.webp --fps 16 --size 480 --model isnet-general-use
+python scripts/pack_wpet.py key-clip --input raw_idle.mp4 --output idle.webp --fps 16 --size 480
+# Optional maximum fur refinement on every video frame:
+python scripts/pack_wpet.py key-clip --input raw_idle.mp4 --output idle.webp --fps 16 --size 480 --refine vitmatte
 ```
 
 ### Package 1–9 Actions into a Ready-to-Import `.wpet`

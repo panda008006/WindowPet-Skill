@@ -17,7 +17,7 @@ Send your pet photo together with this single sentence:
 
 ## Quick CLI Usage
 
-Powered by open-source [`danielgatis/rembg`](https://github.com/danielgatis/rembg) (works on any photo/video background, zero proprietary code):
+Powered by open-source [`danielgatis/rembg`](https://github.com/danielgatis/rembg) (`bria-rmbg` 1024×1024 + `ViTMatte` + `pymatting` foreground decontamination + auto neutral green-bounce despill):
 
 ```bash
 pip install -r requirements.txt

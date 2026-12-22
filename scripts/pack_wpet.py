@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
 """
-WindowPet Pet Maker — Open-Source Packager & AI Matting CLI
+WindowPet Pet Maker — Open-Source Packager & SOTA Fur/Hair Matting CLI
 
-Powered by open-source `rembg` (https://github.com/danielgatis/rembg) for any-background
-cutouts, with optional basic green-screen fallback if `rembg` is not installed.
+Powered by open-source `rembg` (https://github.com/danielgatis/rembg) using
+`bria-rmbg` (1024x1024) + `ViTMatte` (`small-distinctions-646`) + `pymatting`
+foreground color decontamination + neutral green-bounce despill, with automatic
+basic green-screen fallback if `rembg` is not installed.
 
 Capabilities:
-  1. key-clip : AI background removal (rembg) + auto-centering + anti-ghosting WebP/PNG export
+  1. key-clip : AI matting (bria-rmbg + ViTMatte/decontaminate) + neutral despill + auto-centering + anti-ghosting WebP/PNG
   2. pack     : Build a spec-compliant v2 .wpet archive (1..9 actions) with preview & asset.json
   3. check    : Validate .wpet structure, frame counts, anti-ghosting ANMF flags, and size limits
 
-Dependencies: Python 3.9+, Pillow, rembg (`pip install pillow rembg onnxruntime`). Optional `ffmpeg` for MP4.
+Dependencies: Python 3.9+, Pillow, numpy, rembg, onnxruntime, pymatting. Optional `ffmpeg` for MP4.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import inspect
 import io
 import json
 import os
@@ -31,9 +34,10 @@ from pathlib import Path
 from typing import List, Tuple
 
 try:
+    import numpy as np
     from PIL import Image
 except ImportError:
-    sys.stderr.write("ERROR: Pillow is required. Install with: pip install pillow\n")
+    sys.stderr.write("ERROR: Pillow and numpy are required. Install with: pip install -r requirements.txt\n")
     sys.exit(2)
 
 MB = 1024 * 1024
@@ -103,16 +107,73 @@ def chroma_key_green(img: Image.Image, threshold: int = 38, softness: int = 24) 
     return rgba
 
 
+def is_green_screen(img: Image.Image) -> bool:
+    """Detect solid green-screen background from median RGB of outer frame borders."""
+    arr = np.asarray(img.convert("RGB"), dtype=np.float32)
+    h, w, _ = arr.shape
+    bw = max(4, min(12, h // 20, w // 20))
+    border = np.concatenate([
+        arr[:bw, :, :].reshape(-1, 3),
+        arr[-bw:, :, :].reshape(-1, 3),
+        arr[:, :bw, :].reshape(-1, 3),
+        arr[:, -bw:, :].reshape(-1, 3),
+    ], axis=0)
+    med = np.median(border, axis=0)
+    r, g, b = float(med[0]), float(med[1]), float(med[2])
+    return (g - max(r, b) > 25.0) and (g > 80.0)
+
+
+def despill_green_bounce(rgba: Image.Image) -> Image.Image:
+    """Neutralize green-screen bounce on fur with zero green and zero magenta cast."""
+    arr = np.asarray(rgba.convert("RGBA"), dtype=np.float32).copy()
+    r, g, b, a = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2], arr[:, :, 3]
+    a = np.where(a < 8, 0.0, a)
+    semi = (a > 0) & (a < 235)
+    solid = a >= 235
+
+    avg_rb = 0.52 * r + 0.48 * b
+    g_semi = np.minimum(g, avg_rb)
+
+    max_rb = np.maximum(r, b)
+    excess = np.maximum(0.0, g - max_rb)
+    target_level = max_rb + 0.45 * excess
+    r_solid = np.where(excess > 0, np.minimum(target_level, r + 0.45 * excess), r)
+    b_solid = np.where(excess > 0, np.minimum(target_level, b + 0.45 * excess), b)
+    g_solid = np.where(excess > 0, np.minimum(target_level, max_rb + 0.45 * excess), g)
+
+    r = np.where(solid, r_solid, r)
+    g = np.where(solid, g_solid, np.where(semi, g_semi, g))
+    b = np.where(solid, b_solid, b)
+
+    np.clip(r, 0, 255, out=r)
+    np.clip(g, 0, 255, out=g)
+    np.clip(b, 0, 255, out=b)
+    zero = a == 0
+    arr[:, :, 0] = np.where(zero, 0, r)
+    arr[:, :, 1] = np.where(zero, 0, g)
+    arr[:, :, 2] = np.where(zero, 0, b)
+    arr[:, :, 3] = a
+    return Image.fromarray(arr.astype(np.uint8))
+
+
 def center_and_pad(frames: List[Image.Image], canvas_size: int = 480, margin: float = 0.12) -> List[Image.Image]:
-    """Compute union bounding box across all frames and fit cleanly onto a centered square RGBA canvas."""
+    """Compute union bounding box (alpha > 24) across frames and fit onto a centered square RGBA canvas."""
     x0, y0, x1, y1 = 10**9, 10**9, -1, -1
     for fr in frames:
-        bbox = fr.getchannel("A").getbbox()
-        if bbox:
-            x0 = min(x0, bbox[0])
-            y0 = min(y0, bbox[1])
-            x1 = max(x1, bbox[2])
-            y1 = max(y1, bbox[3])
+        a_arr = np.asarray(fr.getchannel("A"))
+        ys, xs = np.where(a_arr > 24)
+        if xs.size > 0:
+            x0 = min(x0, max(0, int(xs.min()) - 4))
+            y0 = min(y0, max(0, int(ys.min()) - 4))
+            x1 = max(x1, min(fr.width, int(xs.max()) + 5))
+            y1 = max(y1, min(fr.height, int(ys.max()) + 5))
+        else:
+            bbox = fr.getchannel("A").getbbox()
+            if bbox:
+                x0 = min(x0, bbox[0])
+                y0 = min(y0, bbox[1])
+                x1 = max(x1, bbox[2])
+                y1 = max(y1, bbox[3])
     if x1 <= x0 or y1 <= y0:
         raise ValueError("No visible foreground pixels found after keying")
 
@@ -197,15 +258,49 @@ def save_animated_webp(frames: List[Image.Image], output_path: Path, fps: int, q
     return fixed
 
 
-def remove_bg_rembg(frames: List[Image.Image], model_name: str = "u2net") -> List[Image.Image]:
-    """Remove any background using open-source danielgatis/rembg."""
+def remove_bg_rembg(
+    frames: List[Image.Image],
+    model_name: str = "bria-rmbg",
+    refine: str = "auto",
+    erode_size: int = 10,
+    auto_despill: bool = True,
+) -> List[Image.Image]:
+    """Remove any background with bria-rmbg + ViTMatte/decontaminate + neutral green despill."""
     from rembg import new_session, remove  # type: ignore
 
+    params = inspect.signature(remove).parameters
+    supports_vitmatte = "vitmatte" in params
+    supports_dc = "decontaminate" in params
+
+    use_refine = refine
+    if use_refine == "auto":
+        use_refine = "vitmatte" if (len(frames) <= 12 and supports_vitmatte) else ("decontaminate" if supports_dc else "none")
+    elif use_refine == "vitmatte" and not supports_vitmatte:
+        use_refine = "decontaminate" if supports_dc else "none"
+    elif use_refine == "decontaminate" and not supports_dc:
+        use_refine = "none"
+
+    kwargs = {}
+    if use_refine == "vitmatte":
+        kwargs = {
+            "vitmatte": True,
+            "alpha_matting_foreground_threshold": 240,
+            "alpha_matting_background_threshold": 10,
+            "alpha_matting_erode_size": erode_size,
+        }
+        if "vitmatte_model" in params:
+            kwargs["vitmatte_model"] = "small-distinctions-646"
+    elif use_refine == "decontaminate":
+        kwargs = {"decontaminate": True}
+
+    apply_despill = auto_despill and bool(frames) and is_green_screen(frames[0])
     session = new_session(model_name)
     out: List[Image.Image] = []
     for fr in frames:
-        res = remove(fr.convert("RGBA"), session=session)
-        out.append(res.convert("RGBA"))
+        res = remove(fr.convert("RGB"), session=session, **kwargs).convert("RGBA")
+        if apply_despill:
+            res = despill_green_bounce(res)
+        out.append(res)
     return out
 
 
@@ -218,10 +313,16 @@ def cmd_key_clip(args: argparse.Namespace) -> int:
             frames = [chroma_key_green(fr, threshold=args.threshold, softness=args.softness) for fr in frames]
         else:
             try:
-                frames = remove_bg_rembg(frames, model_name=args.model)
+                frames = remove_bg_rembg(
+                    frames,
+                    model_name=args.model,
+                    refine=args.refine,
+                    erode_size=args.erode,
+                    auto_despill=not args.no_despill,
+                )
             except ImportError:
                 if args.mode == "rembg":
-                    raise RuntimeError("rembg is not installed. Run: pip install rembg onnxruntime")
+                    raise RuntimeError("rembg is not installed. Run: pip install -r requirements.txt")
                 frames = [chroma_key_green(fr, threshold=args.threshold, softness=args.softness) for fr in frames]
     frames = center_and_pad(frames, canvas_size=args.size, margin=args.margin)
     data = save_animated_webp(frames, out, fps=args.fps, quality=args.quality)
@@ -417,7 +518,10 @@ def main() -> int:
     p_key.add_argument("--softness", type=int, default=24, help="Edge feather softness (default: 24)")
     p_key.add_argument("--quality", type=int, default=86, help="WebP quality 1-100 (default: 86)")
     p_key.add_argument("--mode", choices=["auto", "rembg", "chroma"], default="auto", help="Matting backend: auto (rembg if installed), rembg, or chroma (default: auto)")
-    p_key.add_argument("--model", default="u2net", help="rembg model name: u2net, isnet-general-use, birefnet-general (default: u2net)")
+    p_key.add_argument("--model", default="bria-rmbg", help="rembg model name (default: bria-rmbg)")
+    p_key.add_argument("--refine", choices=["auto", "vitmatte", "decontaminate", "none"], default="auto", help="Edge refinement: auto (ViTMatte <=12 frames, else decontaminate), vitmatte, decontaminate, none")
+    p_key.add_argument("--erode", type=int, default=10, help="Trimap erode size for ViTMatte (default: 10)")
+    p_key.add_argument("--no-despill", action="store_true", help="Disable automatic green-screen bounce neutralizer")
     p_key.add_argument("--no-key", action="store_true", help="Skip background removal (input already transparent)")
     p_key.set_defaults(func=cmd_key_clip)
 
