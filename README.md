@@ -17,10 +17,13 @@ Send your pet photo together with this single sentence:
 
 ## Quick CLI Usage
 
-```bash
-pip install pillow
+Powered by open-source [`danielgatis/rembg`](https://github.com/danielgatis/rembg) (works on any photo/video background, zero proprietary code):
 
-# 1. Convert green-screen video or PNG folder to anti-ghosting transparent WebP
+```bash
+pip install -r requirements.txt
+
+# 1. Cut out any pet photo or video clip to centered transparent PNG / anti-ghosting WebP
+python scripts/pack_wpet.py key-clip --input my_cat.jpg --output my_cat.png --size 480
 python scripts/pack_wpet.py key-clip --input raw_idle.mp4 --output idle.webp --fps 16 --size 480
 
 # 2. Package 1-9 actions into .wpet

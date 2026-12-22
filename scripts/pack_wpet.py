@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """
-WindowPet Pet Maker — Open-Source Standard Packager & Chroma-Key CLI (75% Public Edition)
+WindowPet Pet Maker — Open-Source Packager & AI Matting CLI
+
+Powered by open-source `rembg` (https://github.com/danielgatis/rembg) for any-background
+cutouts, with optional basic green-screen fallback if `rembg` is not installed.
 
 Capabilities:
-  1. key-clip : Standard green-screen chroma-key + auto-centering + anti-ghosting WebP export
+  1. key-clip : AI background removal (rembg) + auto-centering + anti-ghosting WebP/PNG export
   2. pack     : Build a spec-compliant v2 .wpet archive (1..9 actions) with preview & asset.json
   3. check    : Validate .wpet structure, frame counts, anti-ghosting ANMF flags, and size limits
 
-Dependencies: Python 3.9+ and Pillow (`pip install pillow`). Optional `ffmpeg` for MP4 input.
+Dependencies: Python 3.9+, Pillow, rembg (`pip install pillow rembg onnxruntime`). Optional `ffmpeg` for MP4.
 """
 
 from __future__ import annotations
@@ -194,12 +197,32 @@ def save_animated_webp(frames: List[Image.Image], output_path: Path, fps: int, q
     return fixed
 
 
+def remove_bg_rembg(frames: List[Image.Image], model_name: str = "u2net") -> List[Image.Image]:
+    """Remove any background using open-source danielgatis/rembg."""
+    from rembg import new_session, remove  # type: ignore
+
+    session = new_session(model_name)
+    out: List[Image.Image] = []
+    for fr in frames:
+        res = remove(fr.convert("RGBA"), session=session)
+        out.append(res.convert("RGBA"))
+    return out
+
+
 def cmd_key_clip(args: argparse.Namespace) -> int:
     src = Path(args.input)
     out = Path(args.output)
     frames = extract_frames_from_input(src, args.fps)
     if not args.no_key:
-        frames = [chroma_key_green(fr, threshold=args.threshold, softness=args.softness) for fr in frames]
+        if args.mode == "chroma":
+            frames = [chroma_key_green(fr, threshold=args.threshold, softness=args.softness) for fr in frames]
+        else:
+            try:
+                frames = remove_bg_rembg(frames, model_name=args.model)
+            except ImportError:
+                if args.mode == "rembg":
+                    raise RuntimeError("rembg is not installed. Run: pip install rembg onnxruntime")
+                frames = [chroma_key_green(fr, threshold=args.threshold, softness=args.softness) for fr in frames]
     frames = center_and_pad(frames, canvas_size=args.size, margin=args.margin)
     data = save_animated_webp(frames, out, fps=args.fps, quality=args.quality)
     if len(frames) >= 2 and out.suffix.lower() == ".webp":
@@ -393,7 +416,9 @@ def main() -> int:
     p_key.add_argument("--threshold", type=int, default=38, help="Green-screen chroma threshold (default: 38)")
     p_key.add_argument("--softness", type=int, default=24, help="Edge feather softness (default: 24)")
     p_key.add_argument("--quality", type=int, default=86, help="WebP quality 1-100 (default: 86)")
-    p_key.add_argument("--no-key", action="store_true", help="Skip green-screen keying (input already transparent)")
+    p_key.add_argument("--mode", choices=["auto", "rembg", "chroma"], default="auto", help="Matting backend: auto (rembg if installed), rembg, or chroma (default: auto)")
+    p_key.add_argument("--model", default="u2net", help="rembg model name: u2net, isnet-general-use, birefnet-general (default: u2net)")
+    p_key.add_argument("--no-key", action="store_true", help="Skip background removal (input already transparent)")
     p_key.set_defaults(func=cmd_key_clip)
 
     p_pack = sub.add_parser("pack", help="Package 1-9 actions into a WindowPet .wpet archive")

@@ -60,15 +60,22 @@ Generate 2–4 second seamless clips on a solid `#00FF00` green background (came
 
 ---
 
-## 5. Packaging & Green-Screen Keying CLI (`scripts/pack_wpet.py`)
+## 5. AI Background Removal & Packaging CLI (`scripts/pack_wpet.py`)
 
-Requires Python 3.9+ and `Pillow` (`pip install pillow`). Optional: `ffmpeg` on PATH if converting `.mp4` green-screen clips.
+Uses open-source **[danielgatis/rembg](https://github.com/danielgatis/rembg)** (`u2net` / `isnet-general-use` / `birefnet-general`) so **any** pet photo or video background can be cleanly cut out (automatically falls back to basic green-screen chroma-key if `rembg` is unavailable).
 
-### Convert a Green-Screen Video or PNG Folder to Anti-Ghosting Transparent WebP
+Install dependencies:
 ```bash
-python scripts/pack_wpet.py key-clip --input raw_idle.mp4 --output idle.webp --fps 16 --size 480
-# Or from a folder of green-screen PNG frames:
-python scripts/pack_wpet.py key-clip --input ./frames_idle/ --output idle.webp --fps 12 --size 480
+pip install -r requirements.txt
+```
+
+### Cut Out Any Pet Photo or Video Clip to Anti-Ghosting Transparent PNG / WebP
+```bash
+# Single photo (any background) -> centered transparent PNG
+python scripts/pack_wpet.py key-clip --input my_cat.jpg --output my_cat.png --size 480
+
+# Video or frame folder -> anti-ghosting transparent animated WebP
+python scripts/pack_wpet.py key-clip --input raw_idle.mp4 --output idle.webp --fps 16 --size 480 --model isnet-general-use
 ```
 
 ### Package 1–9 Actions into a Ready-to-Import `.wpet`
