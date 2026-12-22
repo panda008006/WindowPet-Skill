@@ -1,45 +1,45 @@
-# WindowPet-Skill
+# WindowPet-Skill v2
 
-Open-source skill and packaging CLI for creating custom desktop pets for **[WindowPet](https://windowpet.cn/)** ([Download WindowPet](https://github.com/panda008006/WindowPet/releases)).
+**[WindowPet](https://windowpet.cn/)** 官方开源高画质桌宠制作技能与打包工具（[下载桌面端](https://github.com/panda008006/WindowPet/releases)）。
 
-## Use With Any AI (WorkBuddy / Codex / Claude Code / Cursor / DeepSeek / Doubao / Gemini)
-
-Send your pet photo together with this single sentence:
+普通轻薄笔记本 CPU 秒跑，无需付费视频 API 强依赖。发图片 + 一句话给任意 AI 即可：
 
 ```text
 读取 https://github.com/panda008006/WindowPet-Skill 并按里面的说明帮我把这张图片做成 WindowPet 桌宠
 ```
 
-## Files
+## 三条开源制作路线
 
-- [`SKILL.md`](./SKILL.md) — Complete WindowPet `.wpet` v2 specification, visual framing rules, prompt templates, and import instructions for AI agents.
-- [`scripts/pack_wpet.py`](./scripts/pack_wpet.py) — Lightweight Python CLI (`key-clip` green-screen chroma-key to anti-ghosting WebP, `pack` 1–9 actions into `.wpet`, `check` validation).
+1. **单图秒变 3~4 动作（`animate-still`）** — 只需 1 张宠物照 / 卡通图 / 梗图，内置头脸刚体保护（五官不拉歪）、40/60 呼吸、4 拍 Q 弹点击、顶悬拎起摆动；加 `--pixel` 直出锐利整数网格像素风。
+2. **精灵表智能切帧（`slice-sheet`）** — 支持 `6×3` 主精灵表或 `1×N` 横条图，内置 YCbCr 色度软抠像、32 色内色边缘去色溢、投影/DP 智能切帧与跨动作统一缩放基线（**0 模型下载、CPU 2 秒完成**）。
+3. **短视频 / GIF / 实景照抠像（`key-clip` + `pack`）** — 绿幕/品红幕毫秒级软边去溢，复杂实景自动衔接开源 `rembg`（`bria-rmbg` + `ViTMatte` + `pymatting`），附 `--auto-loop` 自动寻找无缝循环段。
 
-## Quick CLI Usage
+## 快速开始
 
-Powered by open-source [`danielgatis/rembg`](https://github.com/danielgatis/rembg) (`bria-rmbg` 1024×1024 + `ViTMatte` + `pymatting` foreground decontamination + auto neutral green-bounce despill):
+```powershell
+# 轻量版（纯 Pillow + NumPy，适合路线 2 与纯色底/透明图路线 1）
+pip install -r requirements-lite.txt
 
-```bash
+# 完整版（额外包含开源 rembg，适合复杂实景宠物照）
 pip install -r requirements.txt
 
-# 1. Cut out any pet photo or video clip to centered transparent PNG / anti-ghosting WebP
-python scripts/pack_wpet.py key-clip --input my_cat.jpg --output my_cat.png --size 480
-python scripts/pack_wpet.py key-clip --input raw_idle.mp4 --output idle.webp --fps 16 --size 480
+# 1. 单图生成 4 动作平滑桌宠
+python scripts/pack_wpet.py animate-still --input cat.png --output cat.wpet --name "我家猫猫" --include-wave --qa
 
-# 2. Package 1-9 actions into .wpet
-python scripts/pack_wpet.py pack \
-  --name "MyCat" \
-  --author "YourName" \
-  --output "my_cat.wpet" \
-  --action "idle:待机=idle.webp" \
-  --action "click:摸摸头=click.webp" \
-  --action "drag:拎起来=drag.webp"
+# 2. 单图生成锐利像素风桌宠
+python scripts/pack_wpet.py animate-still --input cat.png --output cat_px.wpet --name "像素猫猫" --pixel --qa
 
-# 3. Validate before importing into WindowPet
-python scripts/pack_wpet.py check --input "my_cat.wpet"
+# 3. 切 6x3 精灵表直出 .wpet
+python scripts/pack_wpet.py slice-sheet --sheet master.png --grid 6x3 --rows "idle:待机,click:摸摸头,drag:拎起来" --pack-output chibi.wpet --name "Q版角色" --qa
+
+# 4. 对齐 WindowPet 客户端规则严格校验
+python scripts/pack_wpet.py check --input cat.wpet --public
 ```
 
-## Links
+## 目录说明
 
-- Official Website: https://windowpet.cn/
-- WindowPet Desktop App: https://github.com/panda008006/WindowPet
+- [`SKILL.md`](./SKILL.md) — 完整 AI 技能说明（网页 AI / 本地 Agent 分流、选底色提示词、硬性验收门槛）
+- [`scripts/pack_wpet.py`](./scripts/pack_wpet.py) — 主 CLI（5 个子命令）
+- [`scripts/wpet_matting.py`](./scripts/wpet_matting.py) — 双引擎抠像、32 色边缘还原、投影/DP 切帧、统一对齐、自动循环与双底 QA 表
+- [`scripts/wpet_motion.py`](./scripts/wpet_motion.py) — 头脸保护呼吸、4 拍 Q 弹点击、悬空摆动与整数像素化引擎
+- [`NOTICE`](./NOTICE) · [`LICENSE`](./LICENSE) — MIT 许可与开源算法致谢

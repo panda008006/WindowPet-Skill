@@ -1,0 +1,10 @@
+WindowPet-Skill (Open-Source Edition)
+
+Open-source libraries used optionally/directly:
+- Pillow (HPND License) and NumPy (BSD License) — core image, matting, motion, and packaging engine.
+- danielgatis/rembg (MIT License) with bria-rmbg, ViTMatte (MIT), and pymatting (MIT) — optional complex-photo matting installed via requirements.txt.
+
+Clean-room algorithmic inspirations (pure NumPy reimplementations; zero third-party code copied):
+- aldegad/sprite-gen (https://github.com/aldegad/sprite-gen, Apache-2.0) — concepts of anatomy-aware breathing envelopes, soft-alpha chroma unmix, interior palette edge decontamination, projection-profile + DP optimal-cut segmentation, and alpha-centroid feet alignment.
+- gykim80/perfectpixel-studio (https://github.com/gykim80/perfectpixel-studio, MIT) — concepts of YCbCr border-mode chrominance matting and projection-profile segmentation.
+- OpenAI hatch-pet workflow (Apache-2.0) — concept of 6x3 multi-action master sprite sheet generation.
