@@ -594,7 +594,7 @@ def remove_background_smart(
         except ImportError as exc:
             raise RuntimeError(
                 "Complex photo background detected. Install optional AI matting with "
-                "`pip install -r requirements.txt` (rembg + onnxruntime + pymatting), "
+                "`pip install -r requirements-ai.txt` (rembg + onnxruntime + pymatting), "
                 "or pre-cut the subject on a solid #00FF00 green / #FF00FF magenta / transparent background."
             ) from exc
 
@@ -613,7 +613,7 @@ def remove_background_smart(
             return out, f"rembg-{model_name}"
         except ImportError as exc:
             raise RuntimeError(
-                "rembg is not installed. Run `pip install -r requirements.txt`."
+                "rembg is not installed. Run `pip install -r requirements-ai.txt`."
             ) from exc
 
     raise ValueError(f"Unsupported background removal mode: {mode}")

@@ -1,0 +1,4 @@
+# Optional: only needed when removing complex real-world photo backgrounds
+rembg>=2.0.70
+onnxruntime>=1.18.0
+pymatting>=1.1.12

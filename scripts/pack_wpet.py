@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """
-WindowPet Pet Maker v2 — High-Quality Open-Source CLI
+WindowPet Pet Maker v2 — Lightweight Open-Source CLI
 
-Routes (zero heavy runtime required for chroma/flat/transparent/sprite-sheet assets):
-  1. animate-still : 1 image -> anatomy-aware breathing/bounce/drag (.wpet), optional --pixel
-  2. slice-sheet   : COLSxROWS master sheet or 1xN strips -> projection/DP slice + unified scale -> .wpet
-  3. key-clip      : GIF/MP4/WebM/folder/photo -> YCbCr+unmix+palette decontam (or optional rembg) + --auto-loop
-  4. pack          : 1-9 transparent WebP/PNG actions -> spec-compliant v2 .wpet (optional --normalize)
-  5. check         : Full WindowPet client-parity validator (480x360, ANMF=3, unique frames, alpha sanity, 96MB/120MB)
+Core dependencies: Pillow + NumPy only (optional rembg via requirements-ai.txt for real photos).
+
+Commands:
+  1. key-clip    : Video/GIF/folder/photo -> fast chroma/flat key (or optional rembg) + --auto-loop
+  2. slice-sheet : COLSxROWS master sheet or 1xN strips -> projection/DP slice + unified scale -> .wpet
+  3. pack        : 1-9 transparent WebP/PNG actions -> spec-compliant v2 .wpet (optional --normalize)
+  4. check       : Full WindowPet client-parity validator (480x360, ANMF=3, unique frames, alpha sanity, 96MB/120MB)
 """
 
 from __future__ import annotations
@@ -44,7 +45,7 @@ try:
     import numpy as np
     from PIL import Image
 except ImportError:
-    sys.stderr.write("ERROR: Pillow and numpy are required. Install with: pip install -r requirements-lite.txt\n")
+    sys.stderr.write("ERROR: Pillow and numpy are required. Install with: pip install -r requirements.txt\n")
     sys.exit(2)
 
 from wpet_matting import (  # noqa: E402
@@ -56,7 +57,6 @@ from wpet_matting import (  # noqa: E402
     slice_row_frames,
     slice_sheet_grid_or_projection,
 )
-from wpet_motion import generate_still_actions  # noqa: E402
 
 MB = 1024 * 1024
 MAX_FRAMES = 180
@@ -425,54 +425,7 @@ def _clamp_canvas(size: int, width: int = 0, height: int = 0) -> Tuple[int, int]
     return cw, ch
 
 
-# ── Subcommand 1: animate-still ──────────────────────────────────────────────
-
-
-def cmd_animate_still(args: argparse.Namespace) -> int:
-    src = Path(args.input)
-    if not src.is_file():
-        raise FileNotFoundError(src)
-    img = Image.open(src).convert("RGBA")
-    keyed, engine = remove_background_smart(
-        [img],
-        mode=args.mode,
-        model_name=args.model,
-        refine=args.refine,
-        decontam=not args.no_decontam,
-    )
-    size = max(120, min(MAX_FRAME_H, args.size))
-    actions, fps_map, labels = generate_still_actions(
-        keyed[0],
-        size=size,
-        include_wave=args.include_wave,
-        pixel=args.pixel,
-        pixel_grid=args.pixel_grid,
-        max_colors=args.max_colors,
-    )
-
-    out_path = Path(args.output)
-    pack_size, sha = _pack_normalized_actions(
-        out_path=out_path,
-        name=args.name,
-        author=args.author,
-        actions_frames=actions,
-        fps_map=fps_map,
-        labels=labels,
-        quality=args.quality,
-        lossless=args.pixel,
-    )
-
-    if args.qa:
-        qa_path = out_path.with_name(f"{out_path.stem}_qa_preview.png")
-        render_qa_contact_sheet(actions, qa_path, labels=labels)
-        print(f"QA sheet -> {qa_path}")
-
-    mode_tag = f"pixel({args.pixel_grid}px)" if args.pixel else "smooth"
-    print(f"OK animate-still [{engine} | {mode_tag}] {len(actions)} actions -> {out_path} ({pack_size:,} B, sha256={sha[:16]}...)")
-    return 0
-
-
-# ── Subcommand 2: slice-sheet ────────────────────────────────────────────────
+# ── Subcommand 1: slice-sheet ────────────────────────────────────────────────
 
 
 def cmd_slice_sheet(args: argparse.Namespace) -> int:
@@ -822,26 +775,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="WindowPet-Skill v2 Open-Source Pet Maker CLI")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    # 1. animate-still
-    p_anim = sub.add_parser("animate-still", help="Turn 1 image into 3-4 expressive actions (.wpet), smooth or --pixel")
-    p_anim.add_argument("--input", required=True, help="Input image (PNG/WebP/JPG)")
-    p_anim.add_argument("--output", required=True, help="Output .wpet path")
-    p_anim.add_argument("--name", required=True, help="Pet display name")
-    p_anim.add_argument("--author", default="DIY Creator", help="Author nickname")
-    p_anim.add_argument("--size", type=int, default=360, help="Square canvas size <= 360 (default: 360)")
-    p_anim.add_argument("--mode", choices=["auto", "rembg", "chroma", "green", "magenta", "flat", "none"], default="auto")
-    p_anim.add_argument("--model", default="bria-rmbg", help="rembg model when complex photo (default: bria-rmbg)")
-    p_anim.add_argument("--refine", choices=["auto", "vitmatte", "decontaminate", "none"], default="auto")
-    p_anim.add_argument("--no-decontam", action="store_true", help="Disable 32-color palette edge decontamination")
-    p_anim.add_argument("--include-wave", action="store_true", help="Also generate 4th 'wave' (打招呼) action")
-    p_anim.add_argument("--pixel", action="store_true", help="Crisp integer-grid pixel-art mode")
-    p_anim.add_argument("--pixel-grid", type=int, default=48, help="Target pixel sprite height/width (default: 48)")
-    p_anim.add_argument("--max-colors", type=int, default=28, help="Palette size in --pixel mode (default: 28)")
-    p_anim.add_argument("--quality", type=int, default=86, help="WebP quality (default: 86)")
-    p_anim.add_argument("--qa", action="store_true", help="Save dual-backdrop _qa_preview.png")
-    p_anim.set_defaults(func=cmd_animate_still)
-
-    # 2. slice-sheet
+    # 1. slice-sheet
     p_slice = sub.add_parser("slice-sheet", help="Slice COLSxROWS sheet or 1xN strips into aligned actions / .wpet")
     p_slice.add_argument("--sheet", default="", help="Path to multi-row COLSxROWS sprite sheet")
     p_slice.add_argument("--grid", default="6x3", help="Grid size COLSxROWS (default: 6x3)")
