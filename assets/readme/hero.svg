@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+  <title id="title">WindowPet-Skill — 官方开源桌宠制作技能</title>
+  <desc id="desc">使用 AI 与纯 Pillow 和 NumPy，将短视频、GIF 或 6×3 精灵表制作成零残影零绿边的 WindowPet .wpet v2 桌宠包。</desc>
+
+  <defs>
+    <radialGradient id="glow" cx="85%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#E4DDFF" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#F8F7FC" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6954DA"/>
+      <stop offset="100%" stop-color="#8A74F5"/>
+    </linearGradient>
+    <linearGradient id="darkCard" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#292742"/>
+      <stop offset="100%" stop-color="#1E1C33"/>
+    </linearGradient>
+    <clipPath id="darkCardClip">
+      <rect width="222" height="252" rx="18"/>
+    </clipPath>
+  </defs>
+
+  <!-- Self-contained canvas for light & dark GitHub themes -->
+  <rect width="1200" height="360" rx="24" fill="#F8F7FC"/>
+  <rect width="1200" height="360" rx="24" fill="url(#glow)"/>
+  <rect x="0.5" y="0.5" width="1199" height="359" rx="23.5" fill="none" stroke="#E4E1F2" stroke-width="1"/>
+
+  <!-- Left: Identity & plain-language value -->
+  <g id="identity" transform="translate(56, 48)">
+    <!-- Official WindowPet paw mark -->
+    <g transform="translate(0, 0)">
+      <rect width="42" height="42" rx="13" fill="#6954DA"/>
+      <g fill="#FFFFFF" transform="translate(1, 1) rotate(-12 20 20)">
+        <ellipse cx="10" cy="17" rx="3" ry="4"/>
+        <ellipse cx="17" cy="11" rx="3.1" ry="4"/>
+        <ellipse cx="25" cy="12" rx="3.1" ry="4"/>
+        <ellipse cx="31" cy="19" rx="2.8" ry="4"/>
+        <path d="M12 24Q20 10 28 25Q31 34 21 31Q19 30 15 31Q7 32 12 24Z"/>
+      </g>
+    </g>
+
+    <text x="56" y="28" fill="#6954DA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700" letter-spacing="0.8">OFFICIAL PET MAKER SKILL · .WPET V2</text>
+
+    <text x="0" y="106" fill="#24223A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="54" font-weight="800" letter-spacing="-1">WindowPet-Skill</text>
+
+    <text x="0" y="156" fill="#4C4A66" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="500">AI + 纯 Pillow/NumPy 造桌宠，把短视频或精灵表</text>
+    <text x="0" y="190" fill="#4C4A66" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="500">一键做成零残影、零绿边的 .wpet 桌宠包</text>
+
+    <!-- Technical capability chips -->
+    <g transform="translate(0, 226)">
+      <rect x="0" y="0" width="186" height="40" rx="11" fill="#FFFFFF" stroke="#DEDBF0" stroke-width="1"/>
+      <text x="93" y="26" text-anchor="middle" fill="#24223A" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="600">Pillow + NumPy</text>
+
+      <rect x="200" y="0" width="176" height="40" rx="11" fill="#EEEBFF"/>
+      <text x="288" y="26" text-anchor="middle" fill="#5B44D1" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="600">RFC 9649 WebP</text>
+
+      <rect x="390" y="0" width="144" height="40" rx="11" fill="#E6F7F1"/>
+      <text x="462" y="26" text-anchor="middle" fill="#18785B" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="600">MIT License</text>
+    </g>
+  </g>
+
+  <!-- Right: Native .wpet pipeline specimen -->
+  <g id="pipeline-specimen" transform="translate(652, 42)">
+    <!-- Input Route 1 -->
+    <g transform="translate(0, 12)">
+      <rect width="218" height="114" rx="16" fill="#FFFFFF" stroke="#E2DFF0" stroke-width="1.2"/>
+      <rect x="16" y="16" width="84" height="24" rx="6" fill="#EEEBFF"/>
+      <text x="58" y="33" text-anchor="middle" fill="#6954DA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700">ROUTE 1</text>
+      <text x="16" y="70" fill="#24223A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700">短视频 / GIF</text>
+      <text x="16" y="97" fill="#66647D" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16">key-clip --auto-loop</text>
+    </g>
+
+    <!-- Input Route 2 -->
+    <g transform="translate(0, 150)">
+      <rect width="218" height="114" rx="16" fill="#FFFFFF" stroke="#E2DFF0" stroke-width="1.2"/>
+      <rect x="16" y="16" width="84" height="24" rx="6" fill="#EEEBFF"/>
+      <text x="58" y="33" text-anchor="middle" fill="#6954DA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700">ROUTE 2</text>
+      <!-- Mini 3x2 grid motif -->
+      <g transform="translate(154, 16)" fill="#DDD7FA">
+        <rect x="0" y="0" width="14" height="10" rx="2"/>
+        <rect x="18" y="0" width="14" height="10" rx="2"/>
+        <rect x="36" y="0" width="14" height="10" rx="2"/>
+        <rect x="0" y="14" width="14" height="10" rx="2"/>
+        <rect x="18" y="14" width="14" height="10" rx="2" fill="#6954DA"/>
+        <rect x="36" y="14" width="14" height="10" rx="2"/>
+      </g>
+      <text x="16" y="70" fill="#24223A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700">6×3 / 1×N 精灵表</text>
+      <text x="16" y="97" fill="#66647D" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16">slice-sheet --qa</text>
+    </g>
+
+    <!-- Connecting flow paths -->
+    <path d="M218 69 C248 69, 248 138, 274 138" fill="none" stroke="#6954DA" stroke-width="2.4" stroke-dasharray="6 4"/>
+    <path d="M218 207 C248 207, 248 138, 274 138" fill="none" stroke="#6954DA" stroke-width="2.4" stroke-dasharray="6 4"/>
+    <circle cx="274" cy="138" r="5" fill="#6954DA"/>
+
+    <!-- Output .wpet v2 package card -->
+    <g transform="translate(278, 12)" clip-path="url(#darkCardClip)">
+      <rect width="222" height="252" rx="18" fill="url(#darkCard)"/>
+      <rect x="0" y="0" width="222" height="6" fill="url(#accentGrad)"/>
+
+      <text x="20" y="42" fill="#A99BFF" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">OUTPUT PACKAGE</text>
+      <text x="20" y="74" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700">my_pet.wpet</text>
+      <line x1="20" y1="92" x2="202" y2="92" stroke="#3B385C" stroke-width="1"/>
+
+      <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16">
+        <circle cx="27" cy="118" r="4" fill="#3EE0B5"/>
+        <text x="40" y="124" fill="#E8E6FA">ANMF flags = 3</text>
+
+        <circle cx="27" cy="148" r="4" fill="#9E8CFF"/>
+        <text x="40" y="154" fill="#D5D2EE">360×360 RGBA</text>
+
+        <circle cx="27" cy="178" r="4" fill="#3EE0B5"/>
+        <text x="40" y="184" fill="#E8E6FA">1~9 动作 · 双底 QA</text>
+      </g>
+
+      <rect x="20" y="202" width="182" height="34" rx="10" fill="#6954DA"/>
+      <text x="111" y="225" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700">拖入桌宠免审核直装</text>
+    </g>
+  </g>
+</svg>

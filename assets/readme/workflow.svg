@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430" role="img" aria-labelledby="title desc">
+  <title id="title">WindowPet-Skill 双路线制作流程</title>
+  <desc id="desc">路线一为短视频或 GIF 经 key-clip 自动循环抠像后打包，路线二为 6×3 或 1×N 精灵表经 slice-sheet 切帧，两路线均经 check 校验后拖入 WindowPet 桌面端使用。</desc>
+
+  <rect width="1200" height="430" rx="22" fill="#F8F7FC"/>
+  <rect x="0.5" y="0.5" width="1199" height="429" rx="21.5" fill="none" stroke="#E4E1F2" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="48" y="54" fill="#24223A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="26" font-weight="800">双路线制作与校验流程</text>
+  <text x="330" y="54" fill="#66647D" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18">按 AI 能力自动选路 · 默认仅依赖 Pillow + NumPy</text>
+
+  <!-- Column 1: Two Input Routes -->
+  <g transform="translate(48, 86)">
+    <!-- Route 1 -->
+    <rect width="326" height="142" rx="16" fill="#FFFFFF" stroke="#E2DFF0" stroke-width="1.2"/>
+    <rect x="20" y="18" width="112" height="26" rx="7" fill="#EEEBFF"/>
+    <text x="76" y="36" text-anchor="middle" fill="#6954DA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">路线 1 · 视频</text>
+    <text x="20" y="76" fill="#24223A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="700">短视频 / GIF 素材</text>
+    <text x="20" y="104" fill="#6954DA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="600">key-clip --auto-loop</text>
+    <text x="20" y="128" fill="#66647D" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17">YCbCr 软抠像 · 自动挑无缝循环段</text>
+
+    <!-- Route 2 -->
+    <g transform="translate(0, 164)">
+      <rect width="326" height="142" rx="16" fill="#FFFFFF" stroke="#E2DFF0" stroke-width="1.2"/>
+      <rect x="20" y="18" width="128" height="26" rx="7" fill="#EEEBFF"/>
+      <text x="84" y="36" text-anchor="middle" fill="#6954DA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">路线 2 · 精灵表</text>
+      <text x="20" y="76" fill="#24223A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="700">6×3 整表 / 1×N 横条</text>
+      <text x="20" y="104" fill="#6954DA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="600">slice-sheet [--pixel]</text>
+      <text x="20" y="128" fill="#66647D" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17">投影 / DP 防切身体 · 跨动作统身高</text>
+    </g>
+  </g>
+
+  <!-- Connectors Col 1 -> Col 2 -->
+  <path d="M374 157 L424 157 L424 239 L444 239" fill="none" stroke="#6954DA" stroke-width="2.4"/>
+  <path d="M374 321 L424 321 L424 239 L444 239" fill="none" stroke="#6954DA" stroke-width="2.4"/>
+  <polygon points="444,232 458,239 444,246" fill="#6954DA"/>
+
+  <!-- Column 2: Packaging & Normalization -->
+  <g transform="translate(462, 86)">
+    <rect width="320" height="306" rx="18" fill="#FFFFFF" stroke="#6954DA" stroke-width="2"/>
+    <rect x="22" y="22" width="212" height="28" rx="8" fill="#EEEBFF"/>
+    <text x="128" y="41" text-anchor="middle" fill="#5D46D4" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">PACK &amp; NORMALIZE</text>
+
+    <text x="22" y="88" fill="#24223A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="800">封装与边缘净化</text>
+    <text x="22" y="118" fill="#6954DA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="600">pack --normalize --qa</text>
+
+    <line x1="22" y1="138" x2="298" y2="138" stroke="#EAE7F5" stroke-width="1"/>
+
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#3D3B56">
+      <circle cx="30" cy="168" r="4.5" fill="#6954DA"/>
+      <text x="46" y="174">32 色内色还原，去绿/品红溢边</text>
+
+      <circle cx="30" cy="206" r="4.5" fill="#6954DA"/>
+      <text x="46" y="212">RFC 9649 全画布封装 (flags=3)</text>
+
+      <circle cx="30" cy="244" r="4.5" fill="#6954DA"/>
+      <text x="46" y="250">统一角色缩放与脚底基线对齐</text>
+
+      <circle cx="30" cy="282" r="4.5" fill="#22A884"/>
+      <text x="46" y="288">生成黑白双底 _qa_preview.png</text>
+    </g>
+  </g>
+
+  <!-- Connector Col 2 -> Col 3 -->
+  <line x1="782" y1="157" x2="824" y2="157" stroke="#22A884" stroke-width="2.4"/>
+  <polygon points="822,150 836,157 822,164" fill="#22A884"/>
+
+  <!-- Column 3: Verification Gate + Delivery -->
+  <g transform="translate(840, 86)">
+    <!-- Gate -->
+    <rect width="312" height="142" rx="16" fill="#FFFFFF" stroke="#22A884" stroke-width="1.8"/>
+    <rect x="20" y="18" width="154" height="26" rx="7" fill="#E6F7F1"/>
+    <text x="97" y="36" text-anchor="middle" fill="#18785B" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">交付硬门禁校验</text>
+    <text x="20" y="76" fill="#24223A" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="21" font-weight="700">check --public</text>
+    <text x="20" y="106" fill="#52506B" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17">对齐客户端同源规则：零残影、</text>
+    <text x="20" y="129" fill="#52506B" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17">透明度、尺寸与体积上限校验</text>
+
+    <!-- Down connector -->
+    <line x1="156" y1="142" x2="156" y2="158" stroke="#6954DA" stroke-width="2.4"/>
+    <polygon points="149,154 156,164 163,154" fill="#6954DA"/>
+
+    <!-- Delivery -->
+    <g transform="translate(0, 164)">
+      <rect width="312" height="142" rx="16" fill="#24223A"/>
+      <rect x="20" y="18" width="138" height="26" rx="7" fill="#3B3666"/>
+      <text x="89" y="36" text-anchor="middle" fill="#C2B8FF" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">WINDOWPET 上桌</text>
+      <text x="20" y="76" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="700">拖入桌宠 / 双击 .wpet</text>
+      <text x="20" y="106" fill="#CFCCE8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17">免审核立即可用，也可发给朋友</text>
+      <text x="20" y="129" fill="#CFCCE8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17">或在工作台公开投稿分享</text>
+    </g>
+  </g>
+</svg>
